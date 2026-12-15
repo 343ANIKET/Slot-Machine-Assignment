@@ -441,8 +441,8 @@ MonoBehaviour:
     - {fileID: 5911499}
     - {fileID: 1006701205}
     reelContainer: {fileID: 1233028974}
-  spinDuration: 1.6
-  columnStopDelay: 0.45
+  spinDuration: 5
+  columnStopDelay: 0.5
   baseSymbolCycles: 18
   extraCyclesPerColumn: 6
   landingBouncePixels: 16
@@ -458,12 +458,13 @@ MonoBehaviour:
   betAgainButton: {fileID: 864108844}
   popupExitButton: {fileID: 2013895914}
   spinImmediatelyOnBetAgain: 0
-  jackpotParticlesPrefab: {fileID: 0}
+  jackpotParticlesPrefab: {fileID: 6155575722024055544, guid: 5162f424bb50fd649bd8a0297cd2e5d1, type: 3}
+  jackpotSpawnPoint: {fileID: 2088755193}
   slotMachineRootPanel: {fileID: 61311281}
   sfxSource: {fileID: 61311286}
-  spinStartClip: {fileID: 0}
-  reelStopClip: {fileID: 0}
-  jackpotClip: {fileID: 0}
+  spinStartClip: {fileID: 8300000, guid: 998e93b9dc540bd4e9e69449e6e8088d, type: 3}
+  reelStopClip: {fileID: 8300000, guid: 81bde7db8dafa3f4f9239e7a8dae1f8d, type: 3}
+  jackpotClip: {fileID: 8300000, guid: 9d8d8822d27647e4d9f9a7c1a34a2f6f, type: 3}
   onWin:
     m_PersistentCalls:
       m_Calls: []
@@ -488,7 +489,7 @@ AudioSource:
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
-  m_PlayOnAwake: 1
+  m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
   Loop: 0
@@ -2432,6 +2433,7 @@ GameObject:
   - component: {fileID: 1091555958}
   - component: {fileID: 1091555959}
   - component: {fileID: 1091555960}
+  - component: {fileID: 1091555961}
   m_Layer: 5
   m_Name: Lever
   m_TagString: Untagged
@@ -2571,6 +2573,9 @@ MonoBehaviour:
   pullDropPixels: 28
   pullAnimDuration: 0.22
   isSpinning: 0
+  leverAudioSource: {fileID: 1091555961}
+  leverPullClip: {fileID: 8300000, guid: b4eaf504b8b9be240adc294b106588c8, type: 3}
+  leverVolume: 10
 --- !u!95 &1091555960
 Animator:
   serializedVersion: 7
@@ -2593,6 +2598,103 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!82 &1091555961
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1091555954}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 0
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &1204691868
 GameObject:
   m_ObjectHideFlags: 0
@@ -3795,6 +3897,41 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2013895912}
   m_CullTransparentMesh: 1
+--- !u!1 &2088755192
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2088755193}
+  m_Layer: 5
+  m_Name: JackpotParticleSpawnPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &2088755193
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2088755192}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2109316702}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 1}
+  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 1920, y: 0}
+  m_Pivot: {x: 0.5, y: 1}
 --- !u!1 &2107595075
 GameObject:
   m_ObjectHideFlags: 0
@@ -3965,6 +4102,7 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1875188092}
+  - {fileID: 2088755193}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}

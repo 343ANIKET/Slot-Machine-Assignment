@@ -26,6 +26,12 @@ public class LeverController : MonoBehaviour
 
     [SerializeField] private bool isSpinning = false;
 
+    [Header("Audio")]
+    [SerializeField] private AudioSource leverAudioSource;
+    [SerializeField] private AudioClip leverPullClip;
+    [Range(0f, 10f)]
+    [SerializeField] private float leverVolume = 1.5f;
+
     private RectTransform _rectTransform;
     private Vector2 _initialAnchoredPos;
     private Coroutine _pullRoutine;
@@ -42,6 +48,12 @@ public class LeverController : MonoBehaviour
         {
             _initialAnchoredPos = _rectTransform.anchoredPosition;
         }
+
+        if (leverAudioSource == null)
+        {
+            leverAudioSource = GetComponent<AudioSource>();
+        }
+
     }
 
     private void Start()
@@ -93,6 +105,10 @@ public class LeverController : MonoBehaviour
         }
 
         PlayPullAnimation();
+        if (leverAudioSource != null && leverPullClip != null)
+        {
+            leverAudioSource.PlayOneShot(leverPullClip, leverVolume);
+        }
         SMC.Spin(this);
     }
 

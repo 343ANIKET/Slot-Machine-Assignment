@@ -178,6 +178,7 @@ public class SlotMachineController : MonoBehaviour
 
     [Header("Effects & Root")]
     public ParticleSystem jackpotParticlesPrefab;
+    public Transform jackpotSpawnPoint;
     public GameObject slotMachineRootPanel;
 
     [Header("Audio (Optional)")]
@@ -750,7 +751,8 @@ public class SlotMachineController : MonoBehaviour
     {
         if (jackpotParticlesPrefab == null) return;
 
-        ParticleSystem ps = Instantiate(jackpotParticlesPrefab, transform.position, Quaternion.identity);
+        Vector3 spawnPos = jackpotSpawnPoint != null ? jackpotSpawnPoint.position : transform.position;
+        ParticleSystem ps = Instantiate(jackpotParticlesPrefab, spawnPos, Quaternion.identity);
         ps.Play();
         Destroy(ps.gameObject, ps.main.duration + ps.main.startLifetime.constantMax);
     }
