@@ -1,0 +1,136 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// Handles a Canvas UI Button lever with zero external dependencies (no DOTween).
+/// Triggers either an Animator or a built-in Coroutine downward pull animation,
+/// and disables itself until SlotMachineController calls UnlockLever().
+/// </summary>
+public class LeverController : MonoBehaviour
+{
+    [Header("References")]
+    [Tooltip("UI Button on the lever (auto-detected if attached to the same GameObject).")]
+    public Button leverButton;
+
+    [Tooltip("Optional Animator for a custom lever pull animation.")]
+    public Animator leverAnim;
+
+    [Tooltip("Reference to the SlotMachineController to trigger Spin().")]
+    public SlotMachineController SMC;
+
+    [Header("Animation Settings")]
+    [SerializeField] private string pullTriggerName = "IsClicked";
+    [Tooltip("Downward pixel pull used when no Animator is assigned.")]
+    [SerializeField] private float pullDropPixels = 28f;
+    [SerializeField] private float pullAnimDuration = 0.22f;
+
+    [SerializeField] private bool isSpinning = false;
+
+    private RectTransform _rectTransform;
+    private Vector2 _initialAnchoredPos;
+    private Coroutine _pullRoutine;
+
+    private void Awake()
+    {
+        if (leverButton == null)
+        {
+            leverButton = GetComponent<Button>();
+        }
+
+        _rectTransform = GetComponent<RectTransform>();
+        if (_rectTransform != null)
+        {
+            _initialAnchoredPos = _rectTransform.anchoredPosition;
+        }
+    }
+
+    private void OnEnable()
+    {
+        if (leverButton != null)
+        {
+            leverButton.onClick.RemoveListener(PullLever);
+            leverButton.onClick.AddListener(PullLever);
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (leverButton != null)
+        {
+            leverButton.onClick.RemoveListener(PullLever);
+        }
+    }
+
+    public void PullLever()
+    {
+        if (isSpinning || SMC == null || SMC.IsSpinning)
+        {
+            return;
+        }
+
+        isSpinning = true;
+        if (leverButton != null)
+        {
+            leverButton.interactable = false;
+        }
+
+        PlayPullAnimation();
+        SMC.Spin(this);
+    }
+
+    private void PlayPullAnimation()
+    {
+        if (leverAnim != null && !string.IsNullOrEmpty(pullTriggerName))
+        {
+            leverAnim.SetTrigger(pullTriggerName);
+            return;
+        }
+
+        if (_rectTransform != null && pullDropPixels > 0f && pullAnimDuration > 0f)
+        {
+            if (_pullRoutine != null)
+            {
+                StopCoroutine(_pullRoutine);
+            }
+            _pullRoutine = StartCoroutine(PullBounceRoutine());
+        }
+    }
+
+    private IEnumerator PullBounceRoutine()
+    {
+        float halfDuration = pullAnimDuration * 0.5f;
+        Vector2 droppedPos = _initialAnchoredPos + Vector2.down * pullDropPixels;
+        float t = 0f;
+
+        while (t < halfDuration)
+        {
+            t += Time.deltaTime;
+            _rectTransform.anchoredPosition = Vector2.Lerp(_initialAnchoredPos, droppedPos, Mathf.Clamp01(t / halfDuration));
+            yield return null;
+        }
+
+        t = 0f;
+        while (t < halfDuration)
+        {
+            t += Time.deltaTime;
+            _rectTransform.anchoredPosition = Vector2.Lerp(droppedPos, _initialAnchoredPos, Mathf.Clamp01(t / halfDuration));
+            yield return null;
+        }
+
+        _rectTransform.anchoredPosition = _initialAnchoredPos;
+        _pullRoutine = null;
+    }
+
+    /// <summary>
+    /// Called by SlotMachineController when all columns have stopped.
+    /// </summary>
+    public void UnlockLever()
+    {
+        isSpinning = false;
+        if (leverButton != null)
+        {
+            leverButton.interactable = true;
+        }
+    }
+}
