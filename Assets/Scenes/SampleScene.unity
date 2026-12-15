@@ -284,7 +284,7 @@ MonoBehaviour:
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 0
+  m_fontStyle: 16
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
@@ -452,6 +452,7 @@ MonoBehaviour:
   preventBackToBackJackpots: 1
   maxConsecutiveWins: 2
   currentBet: 10
+  minimumBet: 50
   leverController: {fileID: 1091555959}
   resultPopupPanel: {fileID: 831332514}
   popupStatusText: {fileID: 55162136}
@@ -3616,7 +3617,7 @@ MonoBehaviour:
       id: 3
       weight: 10
       payoutMultiplier: 50
-      isJackpotSymbol: 0
+      isJackpotSymbol: 1
       awardsFreeSpin: 1
 --- !u!1 &1797267603
 GameObject:
@@ -4075,8 +4076,8 @@ Canvas:
   m_GameObject: {fileID: 2109316698}
   m_Enabled: 1
   serializedVersion: 3
-  m_RenderMode: 0
-  m_Camera: {fileID: 0}
+  m_RenderMode: 1
+  m_Camera: {fileID: 519420031}
   m_PlaneDistance: 100
   m_PixelPerfect: 0
   m_ReceivesEvents: 1

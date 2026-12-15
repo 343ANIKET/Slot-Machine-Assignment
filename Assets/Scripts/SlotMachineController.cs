@@ -161,6 +161,9 @@ public class SlotMachineController : MonoBehaviour
 
     [Header("Bet & Lever")]
     public int currentBet = 10;
+    [Tooltip("Lowest bet available in the game (set to 50 if your smallest bet is 50G, or 1 to trigger only at 0G).")]
+    [Min(1)]
+    [SerializeField] private int minimumBet = 50;
     [Tooltip("Optional LeverController reference (auto-found in scene if left empty).")]
     public LeverController leverController;
 
@@ -331,7 +334,8 @@ public class SlotMachineController : MonoBehaviour
         {
             if (CurrencyManager.Instance == null || !CurrencyManager.Instance.Spend(activeBet))
             {
-                ShowResultPopup("Not enough coins!");
+                bool outOfMoney = CurrencyManager.Instance == null || !CurrencyManager.Instance.CanAfford(minimumBet);
+                ShowResultPopup(outOfMoney ? "no more money" : "Not enough coins!", allowBetAgain: !outOfMoney);
                 lever?.UnlockLever();
                 return;
             }
@@ -355,11 +359,16 @@ public class SlotMachineController : MonoBehaviour
         }
     }
 
-    public void ShowResultPopup(string message)
+    public void ShowResultPopup(string message, bool allowBetAgain = true)
     {
         if (popupStatusText != null)
         {
             popupStatusText.text = message;
+        }
+
+        if (betAgainButton != null)
+        {
+            betAgainButton.interactable = allowBetAgain;
         }
 
         if (resultPopupPanel != null)
@@ -727,13 +736,12 @@ public class SlotMachineController : MonoBehaviour
             if (_lastSpinWasJackpot)
             {
                 PlaySfx(jackpotClip);
-                ShowResultPopup($"JACKPOT!\nWon {reward}G!");
+                ShowResultPopup("Jackpot!!!");
                 onJackpot?.Invoke(reward);
             }
             else
             {
-                string freeSpinNote = (winningItem != null && winningItem.awardsFreeSpin) ? "\n+1 Free Spin!" : string.Empty;
-                ShowResultPopup($"YOU WIN!\nWon {reward}G!{freeSpinNote}");
+                ShowResultPopup("You won!!!");
             }
 
             onWin?.Invoke(reward);
@@ -742,7 +750,19 @@ public class SlotMachineController : MonoBehaviour
         {
             _consecutiveWinCount = 0;
             _lastSpinWasJackpot = false;
-            ShowResultPopup("Try Again!");
+
+            bool outOfMoney = FreeSpinsRemaining <= 0 &&
+                              (CurrencyManager.Instance == null || !CurrencyManager.Instance.CanAfford(minimumBet));
+
+            if (outOfMoney)
+            {
+                ShowResultPopup("no more money", allowBetAgain: false);
+            }
+            else
+            {
+                ShowResultPopup("Try Again!", allowBetAgain: true);
+            }
+
             onLose?.Invoke();
         }
     }
