@@ -3,9 +3,8 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Handles a Canvas UI Button lever with zero external dependencies (no DOTween).
-/// Triggers either an Animator or a built-in Coroutine downward pull animation,
-/// and disables itself until SlotMachineController calls UnlockLever().
+/// Handles a Canvas UI Button lever with zero external dependencies.
+/// Disables itself while spinning or while the result popup panel is open.
 /// </summary>
 public class LeverController : MonoBehaviour
 {
@@ -45,6 +44,16 @@ public class LeverController : MonoBehaviour
         }
     }
 
+    private void Start()
+    {
+        if (SMC == null)
+        {
+            SMC = SlotMachineController.Instance != null
+                ? SlotMachineController.Instance
+                : FindFirstObjectByType<SlotMachineController>();
+        }
+    }
+
     private void OnEnable()
     {
         if (leverButton != null)
@@ -62,9 +71,17 @@ public class LeverController : MonoBehaviour
         }
     }
 
+    private void Update()
+    {
+        if (leverButton != null && SMC != null)
+        {
+            leverButton.interactable = !isSpinning && !SMC.IsSpinning && !SMC.IsPopupOpen;
+        }
+    }
+
     public void PullLever()
     {
-        if (isSpinning || SMC == null || SMC.IsSpinning)
+        if (isSpinning || SMC == null || SMC.IsSpinning || SMC.IsPopupOpen)
         {
             return;
         }
@@ -128,9 +145,9 @@ public class LeverController : MonoBehaviour
     public void UnlockLever()
     {
         isSpinning = false;
-        if (leverButton != null)
+        if (leverButton != null && SMC != null)
         {
-            leverButton.interactable = true;
+            leverButton.interactable = !SMC.IsPopupOpen;
         }
     }
 }

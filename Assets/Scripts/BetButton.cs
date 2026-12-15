@@ -2,8 +2,9 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// UI button helper for selecting a bet tier (e.g., 10G, 50G, 100G)
-/// and optionally triggering a spin immediately.
+/// UI button helper for selecting a bet tier (e.g., 50G, 60G, 100G)
+/// and automatically pulling the lever to spin on click.
+/// Automatically disables while spinning or while the result popup is open.
 /// </summary>
 public class BetButton : MonoBehaviour
 {
@@ -11,10 +12,10 @@ public class BetButton : MonoBehaviour
     public int betAmount = 10;
     public SlotMachineController slotMachine;
 
-    [Tooltip("If true, clicking this button sets the bet AND immediately spins (like classic RPG slot menus).")]
-    [SerializeField] private bool spinOnClick = false;
+    [Tooltip("Automatically pulls the lever and spins as soon as this bet button is clicked.")]
+    [SerializeField] private bool spinOnClick = true;
 
-    [Tooltip("Optional Button component to auto-disable when spinning or when coins are insufficient.")]
+    [Tooltip("Optional Button component (auto-detected on this GameObject if left empty).")]
     [SerializeField] private Button uiButton;
 
     private void Awake()
@@ -25,17 +26,39 @@ public class BetButton : MonoBehaviour
         }
     }
 
+    private void Start()
+    {
+        if (slotMachine == null)
+        {
+            slotMachine = SlotMachineController.Instance != null
+                ? SlotMachineController.Instance
+                : FindFirstObjectByType<SlotMachineController>();
+        }
+    }
+
     private void OnEnable()
     {
+        if (uiButton != null)
+        {
+            uiButton.onClick.RemoveListener(SetBet);
+            uiButton.onClick.AddListener(SetBet);
+        }
+
         if (CurrencyManager.Instance != null)
         {
             CurrencyManager.Instance.onCoinsChanged.AddListener(HandleStateChanged);
         }
+
         RefreshInteractable();
     }
 
     private void OnDisable()
     {
+        if (uiButton != null)
+        {
+            uiButton.onClick.RemoveListener(SetBet);
+        }
+
         if (CurrencyManager.Instance != null)
         {
             CurrencyManager.Instance.onCoinsChanged.RemoveListener(HandleStateChanged);
@@ -49,20 +72,24 @@ public class BetButton : MonoBehaviour
 
     public void SetBet()
     {
-        if (slotMachine == null)
+        SlotMachineController targetController = SlotMachineController.Instance != null
+            ? SlotMachineController.Instance
+            : slotMachine;
+
+        if (targetController == null)
         {
             Debug.LogWarning("[BetButton] SlotMachineController reference is missing.", this);
             return;
         }
 
-        if (!slotMachine.SetBet(betAmount))
+        if (!targetController.SetBet(betAmount))
         {
             return;
         }
 
         if (spinOnClick)
         {
-            slotMachine.Spin();
+            targetController.TriggerSpinWithLever();
         }
     }
 
@@ -70,13 +97,17 @@ public class BetButton : MonoBehaviour
 
     private void RefreshInteractable()
     {
-        if (uiButton == null || slotMachine == null)
+        SlotMachineController targetController = SlotMachineController.Instance != null
+            ? SlotMachineController.Instance
+            : slotMachine;
+
+        if (uiButton == null || targetController == null)
         {
             return;
         }
 
-        bool hasFreeSpin = slotMachine.FreeSpinsRemaining > 0;
+        bool hasFreeSpin = targetController.FreeSpinsRemaining > 0;
         bool canAfford = CurrencyManager.Instance == null || CurrencyManager.Instance.CanAfford(betAmount);
-        uiButton.interactable = !slotMachine.IsSpinning && (hasFreeSpin || canAfford);
+        uiButton.interactable = !targetController.IsSpinning && !targetController.IsPopupOpen && (hasFreeSpin || canAfford);
     }
 }

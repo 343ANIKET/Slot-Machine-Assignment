@@ -8,12 +8,14 @@ using UnityEngine.Events;
 using UnityEngine.UI;
 
 /// <summary>
-/// Controls the 3-column Canvas UI slot machine using pure Unity Coroutines (no DOTween required),
+/// Controls the 3-column Canvas UI slot machine using pure Unity Coroutines,
 /// weighted cryptographic RNG, per-symbol payout multipliers, mid-spin bet locking,
-/// and optional bonus Free Spins.
+/// automatic lever pull triggering, and a result popup panel (Status Text, Bet Again, Exit).
 /// </summary>
 public class SlotMachineController : MonoBehaviour
 {
+    public static SlotMachineController Instance { get; private set; }
+
     [Serializable]
     public class SlotColumnRenderer
     {
@@ -157,11 +159,24 @@ public class SlotMachineController : MonoBehaviour
     [Min(0)]
     [SerializeField] private int maxConsecutiveWins = 2;
 
-    [Header("Bet System")]
+    [Header("Bet & Lever")]
     public int currentBet = 10;
+    [Tooltip("Optional LeverController reference (auto-found in scene if left empty).")]
+    public LeverController leverController;
 
-    [Header("UI & Effects")]
-    public TextMeshProUGUI statusText;
+    [Header("Result Popup Panel")]
+    [Tooltip("Popup panel shown only when a spin finishes (Jackpot, Win, or No Match).")]
+    public GameObject resultPopupPanel;
+    [Tooltip("TextMeshProUGUI inside the popup panel to display the spin outcome.")]
+    public TextMeshProUGUI popupStatusText;
+    [Tooltip("Bet Again button inside the popup panel.")]
+    public Button betAgainButton;
+    [Tooltip("Exit button inside the popup panel.")]
+    public Button popupExitButton;
+    [Tooltip("If true, clicking Bet Again closes the popup and immediately re-spins with the current bet.")]
+    [SerializeField] private bool spinImmediatelyOnBetAgain = false;
+
+    [Header("Effects & Root")]
     public ParticleSystem jackpotParticlesPrefab;
     public GameObject slotMachineRootPanel;
 
@@ -169,9 +184,7 @@ public class SlotMachineController : MonoBehaviour
     public AudioSource sfxSource;
     public AudioClip spinStartClip;
     public AudioClip reelStopClip;
-    public AudioClip winClip;
     public AudioClip jackpotClip;
-    public AudioClip loseClip;
 
     [Header("Events")]
     public UnityEvent<int> onWin;
@@ -180,17 +193,69 @@ public class SlotMachineController : MonoBehaviour
     public UnityEvent onExitRequested;
 
     public bool IsSpinning { get; private set; }
+    public bool IsPopupOpen => resultPopupPanel != null && resultPopupPanel.activeInHierarchy;
     public int FreeSpinsRemaining { get; private set; }
 
     private SlotColumnRenderer[] _columns;
     private int _consecutiveWinCount;
     private bool _lastSpinWasJackpot;
 
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Debug.LogWarning("[SlotMachineController] Duplicate SlotMachineController found and destroyed.", this);
+            Destroy(gameObject);
+            return;
+        }
+
+        Instance = this;
+
+        if (leverController == null)
+        {
+            leverController = FindFirstObjectByType<LeverController>();
+        }
+    }
+
     private void Start()
     {
         _columns = new[] { slotColumnRenderer1, slotColumnRenderer2, slotColumnRenderer3 };
         InitialiseSlotRenderers();
-        SetStatus("Pull the lever or pick a bet!");
+        WirePopupButtons();
+        HideResultPopup();
+    }
+
+    private void OnDestroy()
+    {
+        if (betAgainButton != null)
+        {
+            betAgainButton.onClick.RemoveListener(OnBetAgainClicked);
+        }
+
+        if (popupExitButton != null)
+        {
+            popupExitButton.onClick.RemoveListener(ExitSlotMachine);
+        }
+
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+    }
+
+    private void WirePopupButtons()
+    {
+        if (betAgainButton != null)
+        {
+            betAgainButton.onClick.RemoveListener(OnBetAgainClicked);
+            betAgainButton.onClick.AddListener(OnBetAgainClicked);
+        }
+
+        if (popupExitButton != null)
+        {
+            popupExitButton.onClick.RemoveListener(ExitSlotMachine);
+            popupExitButton.onClick.AddListener(ExitSlotMachine);
+        }
     }
 
     private void InitialiseSlotRenderers()
@@ -214,19 +279,39 @@ public class SlotMachineController : MonoBehaviour
     /// </summary>
     public bool SetBet(int newBet)
     {
-        if (IsSpinning || newBet <= 0)
+        if (IsSpinning || IsPopupOpen || newBet <= 0)
         {
             return false;
         }
 
         currentBet = newBet;
-        SetStatus($"Bet set to {currentBet}G");
         return true;
+    }
+
+    /// <summary>
+    /// Called by BetButtons when spinOnClick is enabled: automatically pulls the lever
+    /// (playing its animation) and starts the spin with the selected bet.
+    /// </summary>
+    public void TriggerSpinWithLever()
+    {
+        if (IsSpinning || IsPopupOpen)
+        {
+            return;
+        }
+
+        if (leverController != null)
+        {
+            leverController.PullLever();
+        }
+        else
+        {
+            Spin(null);
+        }
     }
 
     public void Spin(LeverController lever = null)
     {
-        if (IsSpinning)
+        if (IsSpinning || IsPopupOpen)
         {
             return;
         }
@@ -245,20 +330,49 @@ public class SlotMachineController : MonoBehaviour
         {
             if (CurrencyManager.Instance == null || !CurrencyManager.Instance.Spend(activeBet))
             {
-                SetStatus("Not enough coins!");
-                PlaySfx(loseClip);
+                ShowResultPopup("Not enough coins!");
                 lever?.UnlockLever();
                 return;
             }
-            SetStatus($"Spinning ({activeBet}G)...");
         }
         else
         {
             FreeSpinsRemaining--;
-            SetStatus($"FREE SPIN! ({FreeSpinsRemaining} left)");
         }
 
+        HideResultPopup();
         StartCoroutine(SpinAllColumnsRoutine(activeBet, lever));
+    }
+
+    public void OnBetAgainClicked()
+    {
+        HideResultPopup();
+
+        if (spinImmediatelyOnBetAgain)
+        {
+            TriggerSpinWithLever();
+        }
+    }
+
+    public void ShowResultPopup(string message)
+    {
+        if (popupStatusText != null)
+        {
+            popupStatusText.text = message;
+        }
+
+        if (resultPopupPanel != null)
+        {
+            resultPopupPanel.SetActive(true);
+        }
+    }
+
+    public void HideResultPopup()
+    {
+        if (resultPopupPanel != null)
+        {
+            resultPopupPanel.SetActive(false);
+        }
     }
 
     public void ExitSlotMachine()
@@ -325,7 +439,6 @@ public class SlotMachineController : MonoBehaviour
         {
             elapsed += Time.deltaTime;
             float t = Mathf.Clamp01(elapsed / duration);
-            // Smooth cubic ease-out deceleration (1 - (1 - t)^3).
             float eased = 1f - Mathf.Pow(1f - t, 3f);
 
             int currentStep = Mathf.FloorToInt(eased * totalSteps);
@@ -340,7 +453,6 @@ public class SlotMachineController : MonoBehaviour
             yield return null;
         }
 
-        // Guarantee exact alignment onto the RNG target ID.
         int remaining = col.GetStepsToItemId(targetItemId);
         if (remaining != 0)
         {
@@ -362,7 +474,6 @@ public class SlotMachineController : MonoBehaviour
     {
         float halfDuration = landingBounceDuration * 0.5f;
 
-        // If a parent reelContainer is assigned, bounce the container without touching child LayoutGroup positions.
         if (col.reelContainer != null && landingBouncePixels > 0f)
         {
             Vector2 startPos = col.reelContainer.anchoredPosition;
@@ -388,7 +499,6 @@ public class SlotMachineController : MonoBehaviour
             yield break;
         }
 
-        // Layout-safe fallback: subtle squash-and-stretch scale settle on the symbols (never modifies anchoredPosition).
         Vector3 squashScale = new Vector3(1.06f, 0.92f, 1f);
         float elapsed = 0f;
 
@@ -615,15 +725,14 @@ public class SlotMachineController : MonoBehaviour
 
             if (_lastSpinWasJackpot)
             {
-                SetStatus($"JACKPOT! Won {reward}G!");
-                PlaySfx(jackpotClip != null ? jackpotClip : winClip);
+                PlaySfx(jackpotClip);
+                ShowResultPopup($"JACKPOT!\nWon {reward}G!");
                 onJackpot?.Invoke(reward);
             }
             else
             {
-                string freeSpinNote = (winningItem != null && winningItem.awardsFreeSpin) ? " +1 Free Spin!" : string.Empty;
-                SetStatus($"WIN! Won {reward}G!{freeSpinNote}");
-                PlaySfx(winClip);
+                string freeSpinNote = (winningItem != null && winningItem.awardsFreeSpin) ? "\n+1 Free Spin!" : string.Empty;
+                ShowResultPopup($"YOU WIN!\nWon {reward}G!{freeSpinNote}");
             }
 
             onWin?.Invoke(reward);
@@ -632,8 +741,7 @@ public class SlotMachineController : MonoBehaviour
         {
             _consecutiveWinCount = 0;
             _lastSpinWasJackpot = false;
-            SetStatus("No match. Try again!");
-            PlaySfx(loseClip);
+            ShowResultPopup("Try Again!");
             onLose?.Invoke();
         }
     }
@@ -645,14 +753,6 @@ public class SlotMachineController : MonoBehaviour
         ParticleSystem ps = Instantiate(jackpotParticlesPrefab, transform.position, Quaternion.identity);
         ps.Play();
         Destroy(ps.gameObject, ps.main.duration + ps.main.startLifetime.constantMax);
-    }
-
-    private void SetStatus(string message)
-    {
-        if (statusText != null)
-        {
-            statusText.text = message;
-        }
     }
 
     private void PlaySfx(AudioClip clip)
